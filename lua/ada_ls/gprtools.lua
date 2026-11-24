@@ -1,5 +1,15 @@
 local M = {}
 
+local function alire_root(prj_file)
+  local manifest = vim.fs.find("alire.toml", {
+    path = vim.fs.dirname(prj_file),
+    upward = true,
+    type = "file",
+    limit = 1,
+  })[1]
+  return manifest and vim.fs.dirname(manifest)
+end
+
 local function scenario_args(json_config)
   local variables = json_config and json_config.scenarioVariables or {}
   local names = {}
@@ -28,10 +38,16 @@ function M.clean()
     notify("No Ada project file selected.", vim.log.levels.WARN)
     return
   end
-  local args = { "gprclean", "-r", "-P", prj_file }
-  vim.list_extend(args, scenario_args(json_config))
-  vim.system(args, {
-    cwd = vim.fn.getcwd(),
+  local root = alire_root(prj_file)
+  local args
+  if root then
+    args = { "alr", "clean" }
+  else
+    args = { "gprclean", "-r", "-P", prj_file }
+    vim.list_extend(args, scenario_args(json_config))
+  end
+  local ok, err = pcall(vim.system, args, {
+    cwd = root or vim.fn.getcwd(),
   }, function(result)
     vim.schedule(function()
       if result.code ~= 0 then
@@ -41,6 +57,12 @@ function M.clean()
       end
     end)
   end)
+  if not ok then
+    notify(
+      "Failed to start " .. args[1] .. ": " .. tostring(err),
+      vim.log.levels.ERROR
+    )
+  end
 end
 
 ---@param json_config? table Pre-decoded .als.json content to avoid redundant I/O
@@ -65,9 +87,16 @@ local function gprbuild_cmd(json_config)
     notify("No Ada project file selected.", vim.log.levels.WARN)
     return nil
   end
-  local args = { "gprbuild", "-d", "-p", "-gnatef" }
-  vim.list_extend(args, scenario_args(json_config))
-  vim.list_extend(args, { "-P", prj_file })
+  local root = alire_root(prj_file)
+  local args
+  if root then
+    -- Alire selects the projects, scenarios and build profiles for the crate.
+    args = { "alr", "-C", root, "build", "--", "-cargs:ada", "-gnatef" }
+  else
+    args = { "gprbuild", "-d", "-p", "-gnatef" }
+    vim.list_extend(args, scenario_args(json_config))
+    vim.list_extend(args, { "-P", prj_file })
+  end
   for i, arg in ipairs(args) do
     -- Quote each argument so spaces and shell syntax remain literal.
     -- The true flag also protects % and # from expansion by :make.

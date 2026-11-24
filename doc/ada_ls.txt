@@ -38,7 +38,7 @@ Features:
 - Out-of-the-box ALS configuration (no nvim-lspconfig needed)
 - Automatic GPR project file management
 - Telescope picker for GPR file selection, with vim.ui.select() fallback
-- gprbuild integration via |:make|
+- Build integration via |:make| with gprbuild or Alire
 - Project View with builtin tree and optional neo-tree integration
 - SPARK formal verification with gnatprove
 - Jump between .ads and .adb files
@@ -53,7 +53,8 @@ REQUIREMENTS                                          *ada_ls-requirements*
 - Neovim >= 0.11 (developed and tested on 0.12)
 - Ada Language Server (ALS) >= 2027.0+ installed
 - GNAT project file (GPR) for your project
-- GNAT toolchain with gprbuild and gprclean
+- GNAT toolchain with gprbuild and gprclean for non-Alire projects
+- alr in PATH for Alire projects (manages their build toolchain)
 - gnatprove for SPARK commands (optional)
 
 ================================================================================
@@ -201,12 +202,22 @@ COMMANDS                                                  *ada_ls-commands*
     arguments, it shows a short onboarding summary.
 
 :Als build                                                       *:Als-build*
-    Build the project using gprbuild. Uses the current GPR file
-    from .als.json configuration. Closes the quickfix window before
+    Build the project using gprbuild, or Alire when alire.toml is found
+    above or beside the selected GPR file. Uses the current GPR file
+    from .als.json configuration for detection. Closes the quickfix window before
     building; it reopens automatically if there are errors.
 
 :Als clean                                                       *:Als-clean*
-    Clean build artifacts using gprclean -r.
+    Clean build artifacts using gprclean -r, or alr clean for Alire projects.
+
+    Alire build and clean use the nearest alire.toml above or beside the
+    selected GPR file and run from that crate's root, regardless of Neovim's
+    current directory. Both :Als build and :make use:
+        alr build -- -cargs:ada -gnatef
+    Alire manages the projects, scenario variables and build profiles; the
+    selected GPR file and .als.json scenario variables are not passed to it.
+    alr must be in PATH; execution failures do not fall back to GPR tools.
+    Alire support is limited to build and clean.
 
 :Als config                                                     *:Als-config*
     Open the project configuration file (.als.json) for editing.

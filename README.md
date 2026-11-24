@@ -35,7 +35,7 @@ This plugin goes beyond standard LSP by providing:
 - Out-of-the-box ALS configuration (no nvim-lspconfig needed)
 - GPR project file support
 - Scenario variable management for GPR projects
-- gprbuild integration via `:make`
+- Build integration via `:make` with gprbuild or Alire
 - Project view with optional [neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim) integration
 - Research on project source files via Telescope picker
 - SPARK formal verification with gnatprove
@@ -48,7 +48,8 @@ This plugin goes beyond standard LSP by providing:
 
 - **Neovim** >= 0.11 (developed and tested on 0.12)
 - **[Ada Language Server](https://github.com/AdaCore/ada_language_server)** >= 2027.0
-- **GNAT** (`gprbuild`, `gprclean`) - Must be available in `$PATH`
+- **GNAT** (`gprbuild`, `gprclean`) - Must be available in `$PATH` for non-Alire projects
+- **[Alire](https://alire.ada.dev/)** (`alr`) - Must be available in `$PATH` for Alire projects; manages their build toolchain
 - **[SPARK](https://github.com/AdaCore/spark2014)** / `gnatprove` - Optional, required only for `:Spark` commands
 
 ## Installation
@@ -107,14 +108,24 @@ automatically runs `require("nvim-treesitter").install("ada")`.
 #### Ada commands
 | Command | Description |
 |---------|-------------|
-| `:Als build` | Build project with gprbuild |
-| `:Als clean` | Clean build artifacts with gprclean |
+| `:Als build` | Build project with gprbuild or `alr build` |
+| `:Als clean` | Clean build artifacts with gprclean or `alr clean` |
 | `:Als config` | Edit project configuration (.als.json) |
 | `:Als edit_gpr` | Open the active GPR project file |
 | `:Als format` | Format the current buffer via Neovim LSP formatting |
 | `:Als health` | Open `:checkhealth ada_ls` |
 | `:Als other` | Go to corresponding .ads/.adb file |
 | `:Als pick_gpr` | Select GPR file via Telescope picker or `vim.ui.select()` fallback |
+
+When `alire.toml` is found in the selected GPR file's directory or a parent
+directory, build and clean automatically use Alire from that crate's root.
+The nearest manifest wins. `:make` and `:Als build` run
+`alr build -- -cargs:ada -gnatef`; `:Als clean` runs `alr clean`.
+Alire manages the crate's projects, scenario variables, and build profiles, so
+the selected GPR file and `.als.json` scenario variables are not passed to these
+commands. The existing `.als.json` and project-selection workflow still applies.
+If `alr` is missing or fails, the command reports the error without falling back
+to GPR tools.
 
 #### Project View and Scenario Variables commands
 > requires Ada Language Server 2027.0+
