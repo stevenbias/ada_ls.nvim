@@ -102,6 +102,10 @@ end
 -- Vim function mocking
 function M.create_vim_fn_mock(overrides)
   local base_fn = {
+    -- Recent vim.fs implementations use Vim's filename modifiers internally.
+    fnamemodify = function(path, modifiers)
+      return vim.call("fnamemodify", path, modifiers)
+    end,
     shellescape = function(value, special)
       return vim.call("shellescape", value, special and 1 or 0)
     end,

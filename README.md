@@ -117,16 +117,6 @@ automatically runs `require("nvim-treesitter").install("ada")`.
 | `:Als other` | Go to corresponding .ads/.adb file |
 | `:Als pick_gpr` | Select GPR file via Telescope picker or `vim.ui.select()` fallback |
 
-When `alire.toml` is found in the selected GPR file's directory or a parent
-directory, build and clean automatically use Alire from that crate's root.
-The nearest manifest wins. `:make` and `:Als build` run
-`alr build -- -cargs:ada -gnatef`; `:Als clean` runs `alr clean`.
-Alire manages the crate's projects, scenario variables, and build profiles, so
-the selected GPR file and `.als.json` scenario variables are not passed to these
-commands. The existing `.als.json` and project-selection workflow still applies.
-If `alr` is missing or fails, the command reports the error without falling back
-to GPR tools.
-
 #### Project View and Scenario Variables commands
 > requires Ada Language Server 2027.0+
 

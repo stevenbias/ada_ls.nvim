@@ -165,6 +165,7 @@ local function check_project_file()
       "Or manually create .als.json with projectFile field",
     })
   end
+  return project_file
 end
 
 local function check_config()
@@ -222,6 +223,10 @@ function M.check()
     )
   end
 
+  vim.health.start("ada_ls.nvim: Project detection")
+  local project_file = check_project_file()
+  local alire_root = require("ada_ls.alire").root(project_file)
+
   vim.health.start("ada_ls.nvim: External dependencies")
   local als_available = check_executable(ALS_EXECUTABLE, {
     advice = {
@@ -229,18 +234,28 @@ function M.check()
       "Required for Ada Language Server features and :Als commands",
     },
   })
-  check_executable("gprbuild", {
-    advice = {
-      "Install gprbuild (part of GNAT toolchain)",
-      "Required for :Als build",
-    },
-  })
-  check_executable("gprclean", {
-    advice = {
-      "Install gprclean (part of GNAT toolchain)",
-      "Required for :Als clean",
-    },
-  })
+  if alire_root then
+    vim.health.info("Alire manages build tools for crate: " .. alire_root)
+    check_executable("alr", {
+      advice = {
+        "Install Alire and ensure alr is available in PATH",
+        "Required for :Als build and :Als clean in this Alire project",
+      },
+    })
+  else
+    check_executable("gprbuild", {
+      advice = {
+        "Install gprbuild (part of GNAT toolchain)",
+        "Required for :Als build",
+      },
+    })
+    check_executable("gprclean", {
+      advice = {
+        "Install gprclean (part of GNAT toolchain)",
+        "Required for :Als clean",
+      },
+    })
+  end
   check_executable("gnatprove", {
     optional = true,
     advice = {
@@ -263,9 +278,6 @@ function M.check()
 
   vim.health.start("ada_ls.nvim: Configuration")
   check_config()
-
-  vim.health.start("ada_ls.nvim: Project detection")
-  check_project_file()
 
   vim.health.start("ada_ls.nvim: ALS project")
   local get_server_project = require("ada_ls.utils").get_server_project_name
