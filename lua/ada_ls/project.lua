@@ -151,20 +151,14 @@ local function set_scenario_var()
 
   local scenario_variables, err =
     require("ada_ls.scenario_variables").get_variables()
-  if not scenario_variables or err then
-    require("ada_ls.utils").notify(
-      "Failed to retrieve scenario variables: " .. (err or "unknown error"),
-      vim.log.levels.WARN
-    )
-    return
-  end
-
   local missing_vars = {}
-  for name, var in pairs(scenario_variables) do
-    if var.value == nil then
-      table.insert(missing_vars, name)
-    else
-      M.scenario_variables[name] = var.value
+  if scenario_variables and not err then
+    for name, var in pairs(scenario_variables) do
+      if var.value == nil then
+        table.insert(missing_vars, name)
+      else
+        M.scenario_variables[name] = var.value
+      end
     end
   end
 
