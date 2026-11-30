@@ -1,6 +1,10 @@
 local M = {}
 
-local function alire_root(prj_file)
+function M.alire_root(prj_file)
+  if type(prj_file) ~= "string" or prj_file == "" then
+    return nil
+  end
+
   local manifest = vim.fs.find("alire.toml", {
     path = vim.fs.dirname(prj_file),
     upward = true,
@@ -38,7 +42,7 @@ function M.clean()
     notify("No Ada project file selected.", vim.log.levels.WARN)
     return
   end
-  local root = alire_root(prj_file)
+  local root = M.alire_root(prj_file)
   local args
   if root then
     args = { "alr", "clean" }
@@ -87,7 +91,7 @@ local function gprbuild_cmd(json_config)
     notify("No Ada project file selected.", vim.log.levels.WARN)
     return nil
   end
-  local root = alire_root(prj_file)
+  local root = M.alire_root(prj_file)
   local args
   if root then
     -- Alire selects the projects, scenarios and build profiles for the crate.

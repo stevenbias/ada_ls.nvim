@@ -225,7 +225,7 @@ function M.check()
 
   vim.health.start("ada_ls.nvim: Project detection")
   local project_file = check_project_file()
-  local alire_root = require("ada_ls.alire").root(project_file)
+  local alire_root = require("ada_ls.gprtools").alire_root(project_file)
 
   vim.health.start("ada_ls.nvim: External dependencies")
   local als_available = check_executable(ALS_EXECUTABLE, {

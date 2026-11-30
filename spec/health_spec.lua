@@ -77,7 +77,7 @@ describe("ada_ls.health", function()
         vim.call("writefile", {}, root .. "/alire.toml")
         vim.fs = require("vim.fs")
         -- Busted's module paths are relative to the repository directory.
-        require("ada_ls.alire")
+        require("ada_ls.gprtools")
         original_cwd = vim.call("getcwd")
         selected_project = root .. "/projects/main.gpr"
         rawset(vim.api, "nvim_buf_get_name", function()
