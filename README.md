@@ -35,7 +35,7 @@ This plugin goes beyond standard LSP by providing:
 - Out-of-the-box ALS configuration (no nvim-lspconfig needed)
 - GPR project file support
 - Scenario variable management for GPR projects
-- gprbuild integration via `:make`
+- Build integration via `:make` with gprbuild or Alire
 - Project view with optional [neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim) integration
 - Research on project source files via Telescope picker
 - SPARK formal verification with gnatprove
@@ -47,8 +47,9 @@ This plugin goes beyond standard LSP by providing:
 ## Requirements
 
 - **Neovim** >= 0.11 (developed and tested on 0.12)
-- **[Ada Language Server](https://github.com/AdaCore/ada_language_server)** >= 2027.0 - Must be available in `$PATH`
-- **GNAT** (`gprbuild`, `gprclean`) - Must be available in `$PATH`
+- **[Ada Language Server](https://github.com/AdaCore/ada_language_server)** >= 2027.0
+- **GNAT** (`gprbuild`, `gprclean`) - Must be available in `$PATH` for non-Alire projects
+- **[Alire](https://alire.ada.dev/)** (`alr`) - Must be available in `$PATH` for Alire projects; manages their build toolchain
 - **[SPARK](https://github.com/AdaCore/spark2014)** / `gnatprove` - Optional, required only for `:Spark` commands
 
 ## Installation
@@ -107,8 +108,8 @@ automatically runs `require("nvim-treesitter").install("ada")`.
 #### Ada commands
 | Command | Description |
 |---------|-------------|
-| `:Als build` | Build project with gprbuild |
-| `:Als clean` | Clean build artifacts with gprclean |
+| `:Als build` | Build project with gprbuild or `alr build` |
+| `:Als clean` | Clean build artifacts with gprclean or `alr clean` |
 | `:Als config` | Edit project configuration (.als.json) |
 | `:Als edit_gpr` | Open the active GPR project file |
 | `:Als format` | Format the current buffer via Neovim LSP formatting |
@@ -323,7 +324,7 @@ is used.
 The Ada community has created several excellent tools for Neovim development. Here's how ada_ls.nvim fits into the ecosystem:
 
 - **[Ada Language Server (ALS)](https://github.com/AdaCore/ada_language_server)** — The core server that ada_ls.nvim wraps
-- **[gnattest.nvim](https://github.com/AdaCore/gnattest.nvim)** — Neovim plugin to support [GNATtest](https://github.com/AdaCore/gnattest) for test-driven development
+- **[gnattest.nvim](https://github.com/stevenbias/gnattest.nvim)** — Neovim plugin to support [GNATtest](https://github.com/AdaCore/gnattest) for test-driven development
 - **[Neovim Best Practices](https://github.com/lumen-oss/nvim-best-practices)** — Plugin development guidelines
 
 ### Neovim Ecosystem Integration

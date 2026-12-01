@@ -1,3 +1,19 @@
+## v0.4.0-rc.0 (2026-12-01)
+
+### Feat
+
+- Add minimal support for Alire
+
+### Fix
+
+- Use alire_root function from gprtools module
+- Do not return if there is no scenario variable detected
+- Save config after scenario variable update
+
+### Refactor
+
+- Add scenario variables to gprclean
+
 ## v0.3.0 (2026-11-08)
 
 ## v0.3.0-rc.0 (2026-11-08)

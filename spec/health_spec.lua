@@ -63,6 +63,147 @@ describe("ada_ls.health", function()
       assert.stub(vim.fn.executable).was_called_with("tree-sitter")
     end)
 
+    describe("build tool dependencies", function()
+      local directory
+      local root
+      local selected_project
+      local original_cwd
+
+      before_each(function()
+        directory = os.tmpname()
+        os.remove(directory)
+        root = directory .. "/my crate"
+        vim.call("mkdir", root .. "/projects", "p")
+        vim.call("writefile", {}, root .. "/alire.toml")
+        vim.fs = require("vim.fs")
+        -- Busted's module paths are relative to the repository directory.
+        require("ada_ls.gprtools")
+        original_cwd = vim.call("getcwd")
+        selected_project = root .. "/projects/main.gpr"
+        rawset(vim.api, "nvim_buf_get_name", function()
+          return root .. "/src/main.adb"
+        end)
+        common.setup_utils_mock({ conf_file = root .. "/.als.json" })
+        rawset(package.loaded, "ada_ls.project", {
+          decode_json_config = function()
+            return selected_project, "", {}
+          end,
+        })
+        vim.fn.executable = stub.new(nil, nil, function(cmd)
+          return (cmd == "gprbuild" or cmd == "gprclean") and 0 or 1
+        end)
+      end)
+
+      after_each(function()
+        vim.call("chdir", original_cwd)
+        vim.call("delete", directory, "rf")
+      end)
+
+      local function assert_gpr_required()
+        assert.stub(vim.fn.executable).was_called_with("gprbuild")
+        assert.stub(vim.fn.executable).was_called_with("gprclean")
+        assert.stub(vim.fn.executable).was_not_called_with("alr")
+        assert.is_true(
+          common.find_stub_call(vim.health.error, "`gprbuild` not found")
+        )
+        assert.is_true(
+          common.find_stub_call(vim.health.error, "`gprclean` not found")
+        )
+      end
+
+      it("accepts Alire without globally installed GPR tools", function()
+        vim.fn.system = stub.new().returns("alr 2.1.0\n")
+
+        health.check()
+
+        assert.stub(vim.fn.executable).was_called_with("alr")
+        assert.stub(vim.fn.executable).was_not_called_with("gprbuild")
+        assert.stub(vim.fn.executable).was_not_called_with("gprclean")
+        assert.is_true(common.find_stub_call(vim.health.ok, "`alr` found"))
+        assert.is_true(common.find_stub_call(vim.health.info, root))
+      end)
+
+      it("reports missing Alire without falling back to GPR tools", function()
+        vim.fn.executable = stub.new().returns(0)
+
+        health.check()
+
+        assert.is_true(
+          common.find_stub_call(vim.health.error, "`alr` not found")
+        )
+        assert.stub(vim.fn.executable).was_not_called_with("gprbuild")
+        assert.stub(vim.fn.executable).was_not_called_with("gprclean")
+      end)
+
+      it(
+        "detects Alire from the selected project outside the working directory",
+        function()
+          vim.call("chdir", directory)
+
+          health.check()
+
+          assert.stub(vim.fn.executable).was_called_with("alr")
+          assert.is_true(common.find_stub_call(vim.health.info, root))
+        end
+      )
+
+      it("uses the nearest manifest for nested crates", function()
+        local nested_root = root .. "/projects"
+        vim.call("writefile", {}, nested_root .. "/alire.toml")
+
+        health.check()
+
+        assert.is_true(
+          common.find_stub_call(vim.health.info, "crate: " .. nested_root)
+        )
+      end)
+
+      it(
+        "requires GPR tools for a selected non-Alire project even inside a crate",
+        function()
+          selected_project = directory .. "/other.gpr"
+          vim.call("chdir", root)
+
+          health.check()
+
+          assert_gpr_required()
+        end
+      )
+
+      it(
+        "retains GPR requirements and project warnings with no selection",
+        function()
+          selected_project = nil
+          vim.call("chdir", root)
+
+          health.check()
+
+          assert_gpr_required()
+          assert.is_true(
+            common.find_stub_call(vim.health.warn, "not configured")
+          )
+        end
+      )
+
+      it("does not infer a crate from an empty project path", function()
+        selected_project = ""
+        vim.call("chdir", root)
+
+        health.check()
+
+        assert_gpr_required()
+      end)
+
+      it("ignores directories named alire.toml", function()
+        vim.call("delete", root .. "/alire.toml")
+        vim.call("mkdir", root .. "/alire.toml", "p")
+
+        health.check()
+
+        assert_gpr_required()
+      end)
+    end)
+
     it("reports ok when telescope.nvim is installed", function()
       rawset(package.loaded, "telescope", {})
 
