@@ -36,22 +36,38 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - neovim_version: 'v0.11.0'
           - neovim_version: 'stable'
           - neovim_version: 'nightly'
     steps:
       - name: Prepare
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake luarocks lua-filesystem neovim
+          sudo apt-get install -y build-essential cmake luarocks lua-filesystem
           sudo luarocks install luacov 0.16.0
           sudo luarocks install busted 2.2.0
           sudo luarocks install nlua
       - uses: actions/checkout@v4
+      - name: Install Neovim
+        id: neovim
+        uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: ${{ matrix.neovim_version }}
+      - name: Verify Neovim used by nlua
+        env:
+          EXPECTED_NVIM: ${{ steps.neovim.outputs.executable }}
+        run: |
+          nvim --version
+          nlua -e 'assert(vim.uv.fs_realpath(vim.v.progpath) == vim.uv.fs_realpath(os.getenv("EXPECTED_NVIM")), "nlua is using a different Neovim"); print("nlua Neovim: " .. tostring(vim.version()))'
+      - name: Run ungated tests
+        run: busted -c
+      - name: Run gated tests
+        run: ADA_LS_TEST_MODE=1 busted -c
       - name: Run comprehensive tests (with optional deps)
         run: bash scripts/run-tests.sh
         env:
           ADA_LS_TEST_MODE: "1"
-          NEOVIM_VERSION: ${{ matrix.neovim_version }}
       - name: Upload coverage artifacts
         uses: actions/upload-artifact@v4
         with:
